@@ -1,0 +1,59 @@
+# Local / staging composition for the data-analyser agent.
+#
+# Security model (from the plan §5, mirrors iot_stack/risk-sandbox):
+#   - kernel container is the sandbox: non-root, read-only FS except the shared
+#     run volume, CPU/mem caps, and NO general egress. In production, replace the
+#     `internal: true` net below with a security-group / firewall rule that allows
+#     egress ONLY to the RDS + IoT endpoints.
+#   - orchestrator holds AWS creds (S3) + agent_ops DSN; kernel gets ONLY the
+#     read-only DB DSN via the explicit env list — never AWS creds.
+#   - /tmp/analyser-runs is shared so the kernel writes full outputs and the
+#     orchestrator's notebook builder reads them (state stays reference-only).
+
+services:
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.orchestrator
+    env_file: .env
+    environment:
+      KERNEL_EXECUTOR_URL: http://kernel:8099
+    ports:
+      - "127.0.0.1:8098:8098"   # CRM proxy talks to this; never public
+    volumes:
+      - analyser-runs:/tmp
+    depends_on:
+      - kernel
+
+  kernel:
+    build:
+      context: .
+      dockerfile: Dockerfile.kernel
+    # Explicit env allowlist — AWS creds intentionally absent.
+    environment:
+      AGENT_RDS_DSN_RO: ${AGENT_RDS_DSN_RO}
+      MAX_ROWS_PER_QUERY: ${MAX_ROWS_PER_QUERY:-50000}
+      MAX_CELL_RUNTIME_SECONDS: ${MAX_CELL_RUNTIME_SECONDS:-120}
+    read_only: true
+    tmpfs:
+      - /tmp/kernel-scratch
+    volumes:
+      - analyser-runs:/tmp        # shared run artifacts (writeable)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 1.0
+    # Egress lock: this network has no route to the public internet. The RDS/IoT
+    # endpoints must be reachable via an attached bridge with a firewall allowlist
+    # in production; `internal: true` here blocks all outbound in local dev.
+    networks:
+      - analyser-internal
+
+networks:
+  analyser-internal:
+    internal: true
+
+volumes:
+  analyser-runs:

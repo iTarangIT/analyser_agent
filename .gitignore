@@ -1,0 +1,19 @@
+# Secrets — the committed .env holds live prod credentials; never track it.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime artifacts
+/tmp/
+run_*/
+*.ipynb_checkpoints

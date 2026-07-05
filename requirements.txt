@@ -1,0 +1,28 @@
+# Data-Analyser Agent — Python service dependencies
+# Pin langgraph explicitly: PostgresSaver / interrupt / subgraph APIs move across minor versions.
+langgraph==0.2.60
+langgraph-checkpoint-postgres==2.0.9
+langchain-core==0.3.29
+langchain-openai==0.2.14
+
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# Read-only DB access (analyser + schema introspection)
+psycopg[binary,pool]==3.2.3
+
+# Jupyter kernel executor + notebook artifact
+jupyter-client==8.6.3
+ipykernel==6.29.5
+nbformat==5.10.4
+
+# Data + charts inside the kernel
+pandas==2.2.3
+numpy==2.2.1
+matplotlib==3.10.0
+
+# S3 artifact upload (orchestrator only — never inside the kernel)
+boto3==1.35.90
